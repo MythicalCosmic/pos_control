@@ -4,7 +4,7 @@ from brands import vendor_views as brand_views
 from installs import vendor_views as install_views
 from releases import vendor_views as release_views
 from servers import vendor_views as server_views
-from vendor_api import auth_views, views
+from vendor_api import auth_views, restaurants, views
 
 
 urlpatterns = [
@@ -40,6 +40,17 @@ urlpatterns = [
     path("heartbeats/<int:heartbeat_id>", views.heartbeat_detail),
     path("system/status", views.system_status),
     # --- Control center v2 (docs/API_V2.md) ---
+    path("restaurants", restaurants.restaurants),
+    path("restaurants/<int:tenant_id>", restaurants.restaurant_detail),
+    path("restaurants/<int:tenant_id>/subscription", restaurants.restaurant_subscription),
+    path("restaurants/<int:tenant_id>/contacts", restaurants.restaurant_contacts),
+    path("restaurants/<int:tenant_id>/contacts/<int:contact_id>", restaurants.restaurant_contact_detail),
+    path("restaurants/<int:tenant_id>/notes", restaurants.restaurant_notes),
+    path("restaurants/<int:tenant_id>/notes/<int:note_id>", restaurants.restaurant_note_detail),
+    path("restaurants/<int:tenant_id>/message", restaurants.restaurant_message),
+    path("restaurants/<int:tenant_id>/check-now", restaurants.restaurant_check_now),
+    path("licenses/<int:license_id>/check-now", restaurants.license_check_now),
+    path("fleet", restaurants.fleet),
     path("install-codes", install_views.install_codes),
     path("install-codes/<int:code_id>", install_views.install_code_detail),
     path("install-codes/<int:code_id>/reveal", install_views.install_code_reveal),
