@@ -25,7 +25,10 @@ COPY . .
 RUN SECRET_KEY=build-only DEBUG=True python manage.py collectstatic --noinput
 
 # Run as a non-root user.
+# /app/var holds built installers and uploaded releases (CONTROL_FILES_ROOT);
+# mount a volume there. Created here so the volume starts owned by `app`.
 RUN groupadd --system app && useradd --system --gid app --home /app --shell /usr/sbin/nologin app \
+    && mkdir -p /app/var \
     && chown -R app:app /app
 
 COPY --chown=app:app entrypoint.sh /entrypoint.sh

@@ -27,9 +27,14 @@ services:
       DB_USER: ${DB_USER:-pos_control_center}
       DB_HOST: db
       DB_PORT: "5432"
+      CONTROL_FILES_ROOT: /app/var
+    volumes:
+      # Built installers, uploaded releases, snapshots (CONTROL_FILES_ROOT).
+      - control_files:/app/var
     depends_on:
       db:
         condition: service_healthy
 
 volumes:
   postgres_data:
+  control_files:
