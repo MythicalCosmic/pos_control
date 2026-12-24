@@ -209,7 +209,11 @@ and returns **503** with a structured body when the kill switch is on.
 {
   "success": true,
   "status": "ACTIVE",
-  "expires_at": "2026-06-15T12:00:00+00:00",
+  "expires_at": "2026-06-18T12:00:00+00:00",
+  "paid_through": "2026-06-15T12:00:00+00:00",
+  "grace_until": "2026-06-18T12:00:00+00:00",
+  "renews_from": "2026-06-12T12:00:00+00:00",
+  "check_now": false,
   "server_now": "2026-05-31T09:30:00+00:00",
   "next_heartbeat_in_s": 300,
   "message": null,
@@ -229,6 +233,14 @@ and returns **503** with a structured body when the kill switch is on.
 
 Header: `X-Response-Signature: sha256=<hex>` — HMAC-SHA256 of the
 canonical-JSON serialization of the body, keyed on the bearer license key.
+
+`expires_at` is the moment the till may lock **offline**: `paid_through +
+grace_days` (it was the bare `paid_through` until 2026-12-25, which locked
+paying restaurants whenever a control-center outage spanned the renewal).
+Paying restaurants are charged `BILLING_RENEW_AHEAD_DAYS` (default 3) before
+`paid_through`, so an outage must outlast the renewal window plus the grace
+cushion to lock anybody. `check_now` is true once after the vendor asks a till
+to re-check its licence and updates.
 
 ---
 

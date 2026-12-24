@@ -77,6 +77,10 @@ GET    /api/admin/heartbeats?tenant= ; /api/admin/events?tenant=
 GET    /api/admin/system/status
 ```
 
+Control center v2 routes (restaurants 360°, fleet, install codes, Brand Studio,
+downloads, servers, stacks, jobs, releases, channels) are specified with example
+answers in [`docs/API_V2.md`](docs/API_V2.md).
+
 Manual browser/admin credits are intentionally unavailable. Click.uz and Payme.uz are
 the only wallet-credit rails; payment rows and control events remain append-only.
 

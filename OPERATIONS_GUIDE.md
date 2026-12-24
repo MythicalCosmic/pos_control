@@ -440,3 +440,51 @@ go looking for them:
   redesigned end to end.
 - **Admin "Add credit" form**. Removed in favor of the
   Click/Payme-webhook-only credit path — see §5.
+
+---
+
+## 9. Control center v2: setting up a restaurant end to end
+
+Everything below is done in the control center UI; the API is in
+[`docs/API_V2.md`](docs/API_V2.md).
+
+1. **Restaurants → New restaurant**: name, email, city, country (Uzbekistan /
+   Turkey / other), plan. The restaurant page then shows a setup checklist.
+2. **Brand Studio**: upload the logo; pick one of the suggested palettes (or
+   your own colours — the contrast check says when text would be hard to
+   read); choose the region preset; type the receipt texts; check the live
+   preview; **Save** and **Publish**. The receipt logo (1-bit, 576 dots) and the
+   Windows icon are made for you.
+3. **Cloud server** (when the restaurant has one): Servers → add the server and
+   run the one install command shown → New cloud stack (domains are filled in
+   as `<slug>-pos.<ip>.nip.io` / `<slug>-panel.<ip>.nip.io`) → watch the live
+   log. See [`servers/README.md`](servers/README.md).
+4. **Install code**: on the restaurant page, New install code (main till: with
+   the plan and the cloud stack; terminal: brand only). Read the code out,
+   print it, or let the till's scanner read the QR. Codes expire after 72 h by
+   default and work once (or N times).
+5. **Installer**: Brand Studio → Build installer (pick the till release,
+   optionally the till server installer for a main till and the install code).
+   The file is listed under the restaurant's downloads with its size and
+   SHA-256; **Share link** gives a link that works without a login for a few
+   days.
+6. **Releases**: upload a new universal setup once, then promote it to a
+   channel; tills whose update address is that channel's manifest update
+   themselves.
+
+### Cron on the control server
+
+```cron
+30 6 * * *   … exec -T web python manage.py bill_subscriptions   # settle + emails (renews early too)
+*/5 * * * *  … exec -T web python manage.py check_stacks         # cloud stack health
+15  * * * *  … exec -T web python manage.py queue_due_jobs       # due backups
+```
+
+### New settings
+
+`CONTROL_PUBLIC_URL`, `CONTROL_SECRETS_KEY` (generate with
+`manage.py generate_secrets_key`; keep it forever), `CONTROL_FILES_ROOT` (a
+volume), `BILLING_RENEW_AHEAD_DAYS`, `FLEET_*`, `INSTALL_*`, `UPDATE_REPO_DIR`,
+`RELEASES_IMPORT_DIR`, `TILL_SNAPSHOT_BINARY` — all in `.env.example`.
+`deploy.sh` sets the production values.
+
