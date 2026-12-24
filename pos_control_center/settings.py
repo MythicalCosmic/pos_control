@@ -49,6 +49,10 @@ INSTALLED_APPS = [
     "licenses",
     "billing",
     "vendor_api",
+    "brands",
+    "servers",
+    "installs",
+    "releases",
 ]
 
 MIDDLEWARE = [
@@ -80,7 +84,7 @@ CORS_ALLOWED_ORIGINS = [
 ]
 CORS_ALLOW_CREDENTIALS = False
 CORS_ALLOW_HEADERS = (*default_headers, "idempotency-key")
-CORS_EXPOSE_HEADERS = ["Retry-After"]
+CORS_EXPOSE_HEADERS = ["Retry-After", "Content-Disposition", "X-Content-SHA256"]
 
 ROOT_URLCONF = "pos_control_center.urls"
 

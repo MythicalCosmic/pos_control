@@ -6,7 +6,7 @@ from django.contrib.admin.helpers import ActionForm
 from django.utils import timezone
 
 from licenses.models import ControlEvent
-from tenants.models import InviteCode, Tenant
+from tenants.models import InviteCode, Tenant, TenantContact, TenantNote
 
 
 class TopUpActionForm(ActionForm):
@@ -28,8 +28,8 @@ class TenantAdmin(admin.ModelAdmin):
 
     action_form = TopUpActionForm
     actions = ('top_up_balance',)
-    list_display = ('org_name', 'email', 'balance', 'created_at')
-    search_fields = ('org_name', 'email', 'notes')
+    list_display = ('org_name', 'email', 'slug', 'city', 'balance', 'created_at')
+    search_fields = ('org_name', 'email', 'notes', 'slug', 'city')
     readonly_fields = ('balance', 'created_at', 'updated_at')
     ordering = ('org_name',)
 
@@ -136,3 +136,15 @@ class InviteCodeAdmin(admin.ModelAdmin):
     def delete_queryset(self, request, queryset):
         for obj in queryset:
             self.delete_model(request, obj)
+
+
+@admin.register(TenantContact)
+class TenantContactAdmin(admin.ModelAdmin):
+    list_display = ('name', 'tenant', 'role', 'phone', 'email', 'is_primary')
+    search_fields = ('name', 'tenant__org_name', 'phone', 'email')
+
+
+@admin.register(TenantNote)
+class TenantNoteAdmin(admin.ModelAdmin):
+    list_display = ('tenant', 'pinned', 'author', 'created_at')
+    readonly_fields = ('author', 'created_at', 'updated_at')

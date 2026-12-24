@@ -39,14 +39,98 @@ class Tenant(models.Model):
         help_text='Payment provider customer ID (or similar). Optional.',
     )
 
+    # --- Restaurant profile (control center v2). All optional so existing
+    # rows stay valid; `slug` names the restaurant's brand pack, cloud stack
+    # and installers ("sultan-tandir").
+    slug = models.CharField(
+        max_length=40, blank=True, default='', db_index=True,
+        help_text='Short stable name: lowercase letters, digits and dashes.',
+    )
+    city = models.CharField(max_length=120, blank=True, default='')
+    country = models.CharField(
+        max_length=2, blank=True, default='',
+        help_text='ISO 3166-1 alpha-2, e.g. UZ or TR.',
+    )
+    time_zone = models.CharField(
+        max_length=64, blank=True, default='',
+        help_text='IANA time zone, e.g. Asia/Tashkent.',
+    )
+    phone = models.CharField(max_length=40, blank=True, default='')
+    address = models.CharField(max_length=255, blank=True, default='')
+    update_channel = models.CharField(
+        max_length=40, blank=True, default='',
+        help_text='Till update channel name (Releases); blank = none.',
+    )
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         ordering = ['org_name']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['slug'],
+                condition=~models.Q(slug=''),
+                name='tenant_unique_nonblank_slug',
+            ),
+        ]
 
     def __str__(self):
         return f'{self.org_name} ({self.email})'
+
+
+class TenantContact(models.Model):
+    """A person at the restaurant the vendor talks to."""
+
+    class Role(models.TextChoices):
+        OWNER = 'owner', 'Owner'
+        MANAGER = 'manager', 'Manager'
+        ACCOUNTANT = 'accountant', 'Accountant'
+        TECHNICIAN = 'technician', 'Technician'
+        OTHER = 'other', 'Other'
+
+    tenant = models.ForeignKey(
+        Tenant, on_delete=models.CASCADE, related_name='contacts',
+    )
+    name = models.CharField(max_length=120)
+    role = models.CharField(
+        max_length=16, choices=Role.choices, default=Role.OWNER,
+    )
+    phone = models.CharField(max_length=40, blank=True, default='')
+    email = models.EmailField(blank=True, default='')
+    telegram = models.CharField(max_length=64, blank=True, default='')
+    notes = models.CharField(max_length=500, blank=True, default='')
+    is_primary = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-is_primary', 'name']
+
+    def __str__(self):
+        return f'{self.name} ({self.get_role_display()}, {self.tenant.org_name})'
+
+
+class TenantNote(models.Model):
+    """A dated support note about a restaurant (the 360° page's notes)."""
+
+    tenant = models.ForeignKey(
+        Tenant, on_delete=models.CASCADE, related_name='support_notes',
+    )
+    body = models.TextField()
+    pinned = models.BooleanField(default=False)
+    author = models.ForeignKey(
+        'auth.User', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='tenant_notes',
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-pinned', '-created_at']
+
+    def __str__(self):
+        return f'Note<{self.tenant.org_name} {self.created_at:%Y-%m-%d}>'
 
 
 def _new_invite_code():
