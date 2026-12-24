@@ -1,5 +1,6 @@
 from django.urls import path
 
+from brands import vendor_views as brand_views
 from vendor_api import auth_views, views
 
 
@@ -35,6 +36,19 @@ urlpatterns = [
     path("heartbeats", views.heartbeats),
     path("heartbeats/<int:heartbeat_id>", views.heartbeat_detail),
     path("system/status", views.system_status),
+    # --- Control center v2 (docs/API_V2.md) ---
+    path("brands", brand_views.brands),
+    path("brands/presets", brand_views.presets),
+    path("brands/analyze-logo", brand_views.analyze_logo),
+    path("brands/<slug:pack_id>", brand_views.brand_detail),
+    path("brands/<slug:pack_id>/publish", brand_views.brand_publish),
+    path("brands/<slug:pack_id>/versions", brand_views.brand_versions),
+    path("brands/<slug:pack_id>/versions/<int:version>", brand_views.brand_version_detail),
+    path("brands/<slug:pack_id>/versions/<int:version>/archive", brand_views.brand_archive),
+    path("brands/<slug:pack_id>/versions/<int:version>/installer", brand_views.brand_installer),
+    path("brands/<slug:pack_id>/versions/<int:version>/snapshots", brand_views.brand_snapshots),
+    path("brands/<slug:pack_id>/versions/<int:version>/snapshots/<str:name>", brand_views.brand_snapshot_file),
+    path("brands/<slug:pack_id>/versions/<int:version>/assets/<str:name>", brand_views.brand_asset),
     path("", views.api_not_found),
     path("<path:unmatched>", views.api_not_found),
 ]
