@@ -28,3 +28,6 @@ media/
 .pytest_cache/
 .coverage
 htmlcov/
+
+# Control center v2 files root in local development (CONTROL_FILES_ROOT)
+var/

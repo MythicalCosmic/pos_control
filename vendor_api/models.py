@@ -27,6 +27,11 @@ class VendorSession(models.Model):
             ("plans_manage", "Can maintain subscription plans"),
             ("subscriptions_write", "Can edit subscription policy fields"),
             ("view_sensitive_heartbeat", "Can view raw heartbeat payloads"),
+            ("installs_manage", "Can create, show and revoke install codes"),
+            ("brands_manage", "Can edit brand packs and build installers"),
+            ("servers_manage", "Can manage servers, cloud stacks and jobs"),
+            ("releases_manage", "Can upload releases and promote channels"),
+            ("secrets_reveal", "Can show stored logins and tokens"),
         ]
 
 

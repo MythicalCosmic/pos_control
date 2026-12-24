@@ -21,6 +21,11 @@ PERMISSIONS = (
     "plans.manage",
     "subscriptions.write",
     "heartbeats.sensitive",
+    "installs.manage",
+    "brands.manage",
+    "servers.manage",
+    "releases.manage",
+    "secrets.reveal",
 )
 DJANGO_PERMISSION = {
     "tenants.write": "vendor_api.tenants_write",
@@ -30,6 +35,11 @@ DJANGO_PERMISSION = {
     "plans.manage": "vendor_api.plans_manage",
     "subscriptions.write": "vendor_api.subscriptions_write",
     "heartbeats.sensitive": "vendor_api.view_sensitive_heartbeat",
+    "installs.manage": "vendor_api.installs_manage",
+    "brands.manage": "vendor_api.brands_manage",
+    "servers.manage": "vendor_api.servers_manage",
+    "releases.manage": "vendor_api.releases_manage",
+    "secrets.reveal": "vendor_api.secrets_reveal",
 }
 
 
@@ -175,6 +185,26 @@ def vendor_auth(*, permission=None, methods=None):
     return decorator
 
 
+def request_digest(request):
+    """SHA-256 of what a request carries. Multipart uploads are hashed from
+    their parsed fields and files (reading ``request.body`` of a large upload
+    is refused by Django)."""
+    content_type = request.META.get("CONTENT_TYPE", "")
+    if not content_type.startswith("multipart/form-data"):
+        return hashlib.sha256(request.body).hexdigest()
+    digest = hashlib.sha256()
+    for name in sorted(request.POST.keys()):
+        for value in request.POST.getlist(name):
+            digest.update(f"field:{name}={value}\n".encode("utf-8"))
+    for name in sorted(request.FILES.keys()):
+        for upload in request.FILES.getlist(name):
+            digest.update(f"file:{name}:{upload.name}:{upload.size}\n".encode("utf-8"))
+            for chunk in upload.chunks():
+                digest.update(chunk)
+            upload.seek(0)
+    return digest.hexdigest()
+
+
 def idempotent(view):
     """Replay a completed authenticated mutation when Idempotency-Key repeats."""
 
@@ -185,7 +215,7 @@ def idempotent(view):
             return view(request, *args, **kwargs)
         if len(key) > 255:
             return error("invalid_idempotency_key", "Idempotency-Key is too long.", 422)
-        digest = hashlib.sha256(request.body).hexdigest()
+        digest = request_digest(request)
         existing = IdempotencyRecord.objects.filter(user=request.user, key=key).first()
         if existing:
             if (existing.method, existing.path, existing.request_hash) != (
