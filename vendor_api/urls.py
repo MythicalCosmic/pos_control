@@ -1,6 +1,7 @@
 from django.urls import path
 
 from brands import vendor_views as brand_views
+from servers import vendor_views as server_views
 from vendor_api import auth_views, views
 
 
@@ -49,6 +50,16 @@ urlpatterns = [
     path("brands/<slug:pack_id>/versions/<int:version>/snapshots", brand_views.brand_snapshots),
     path("brands/<slug:pack_id>/versions/<int:version>/snapshots/<str:name>", brand_views.brand_snapshot_file),
     path("brands/<slug:pack_id>/versions/<int:version>/assets/<str:name>", brand_views.brand_asset),
+    path("servers", server_views.servers),
+    path("servers/<int:server_id>", server_views.server_detail),
+    path("servers/<int:server_id>/enroll", server_views.server_enroll),
+    path("stacks", server_views.stacks),
+    path("stacks/<int:stack_id>", server_views.stack_detail),
+    path("stacks/<int:stack_id>/jobs", server_views.stack_jobs),
+    path("stacks/<int:stack_id>/reveal", server_views.stack_reveal),
+    path("jobs", server_views.jobs),
+    path("jobs/<int:job_id>", server_views.job_detail),
+    path("jobs/<int:job_id>/cancel", server_views.job_cancel),
     path("", views.api_not_found),
     path("<path:unmatched>", views.api_not_found),
 ]

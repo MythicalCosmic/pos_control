@@ -21,4 +21,6 @@ urlpatterns = [
     # Payment-provider webhooks (Click.uz / Payme.uz top-ups).
     path('api/billing/', include('billing.urls')),
     path('api/admin/', include('vendor_api.urls')),
+    # Server agents (their own bearer token; see servers/agent/).
+    path('api/agent/', include('servers.urls')),
 ]
