@@ -1,6 +1,7 @@
 from django.urls import path
 
 from brands import vendor_views as brand_views
+from installs import vendor_views as install_views
 from servers import vendor_views as server_views
 from vendor_api import auth_views, views
 
@@ -38,6 +39,10 @@ urlpatterns = [
     path("heartbeats/<int:heartbeat_id>", views.heartbeat_detail),
     path("system/status", views.system_status),
     # --- Control center v2 (docs/API_V2.md) ---
+    path("install-codes", install_views.install_codes),
+    path("install-codes/<int:code_id>", install_views.install_code_detail),
+    path("install-codes/<int:code_id>/reveal", install_views.install_code_reveal),
+    path("install-codes/<int:code_id>/revoke", install_views.install_code_revoke),
     path("brands", brand_views.brands),
     path("brands/presets", brand_views.presets),
     path("brands/analyze-logo", brand_views.analyze_logo),
