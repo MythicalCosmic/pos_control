@@ -407,8 +407,13 @@ def stack_params(stack, **extra):
 def new_stack(*, tenant, server, slug, server_image, admin_email, user, api_domain='',
               panel_domain='', panel_image='', time_zone='', org_name='', branch_id='',
               image_source='local', image_url='', image_sha256='', panel_locale='',
-              panel_currency='', panel_loyalty=''):
-    """Validate, create the stack row and queue its provision job."""
+              panel_currency='', panel_loyalty='', adopt=False, stack_dir='', compose_project='',
+              branch_token='', admin_password=''):
+    """Validate, create the stack row and queue its provision job.
+
+    ``adopt=True`` records a stack that already runs (set up by hand): no job
+    is queued, the folder/project/branch token/admin login are the ones typed,
+    and the stack is ready for health checks, backups and upgrades."""
     errors = {}
     host = server.host.lower()
     if not SLUG_RE.match(slug or ''):
@@ -447,22 +452,36 @@ def new_stack(*, tenant, server, slug, server_image, admin_email, user, api_doma
                                   or not re.fullmatch(r'[0-9a-f]{64}', image_sha256 or '')):
         errors['image_url'] = 'A downloaded image needs an https:// address and its SHA-256.'
     root = server_settings(server)['stacks_root'].rstrip('/') or '/root'
-    stack_dir = f'{root}/{slug}-pos'
-    project = f'{slug.replace("-", "_")}_cloud'
+    if adopt:
+        if not PATH_RE.match(stack_dir or '') or not stack_dir.startswith(f'{root}/') \
+                or '..' in stack_dir.split('/'):
+            errors['stack_dir'] = f'Give the folder of the running stack (inside {root}).'
+        if not PROJECT_RE.match(compose_project or ''):
+            errors['compose_project'] = 'Give the compose project name (docker compose ls shows it).'
+        if branch_token and not re.fullmatch(r'[A-Za-z0-9_-]{16,256}', branch_token):
+            errors['branch_token'] = 'This does not look like a DESKTOP_BRANCH_TOKEN.'
+    else:
+        stack_dir = f'{root}/{slug}-pos'
+        compose_project = f'{slug.replace("-", "_")}_cloud'
     if errors:
         raise ServerInputError(errors)
-    branch_token = token(32)
-    admin_password = token(18)
+    if not adopt:
+        branch_token = token(32)
+        admin_password = token(18)
     stack = CloudStack(
-        tenant=tenant, server=server, slug=slug, compose_project=project, stack_dir=stack_dir,
-        api_domain=api_domain, panel_domain=panel_domain, server_image=server_image,
-        panel_image=panel_image, org_name=org_name, time_zone=time_zone, branch_id=branch_id,
-        admin_email=admin_email.lower(), status=CloudStack.Status.PROVISIONING,
+        tenant=tenant, server=server, slug=slug, compose_project=compose_project,
+        stack_dir=stack_dir, api_domain=api_domain, panel_domain=panel_domain,
+        server_image=server_image, panel_image=panel_image, org_name=org_name,
+        time_zone=time_zone, branch_id=branch_id, admin_email=admin_email.lower(),
+        status=CloudStack.Status.READY if adopt else CloudStack.Status.PROVISIONING,
         created_by=user if getattr(user, 'is_authenticated', False) else None,
+        notes='Adopted: set up by hand before the control center managed it.' if adopt else '',
     )
     stack.branch_token_sealed = seal(branch_token, purpose=stack.seal_purpose('branch_token'))
     stack.admin_password_sealed = seal(admin_password, purpose=stack.seal_purpose('admin_password'))
     stack.save()
+    if adopt:
+        return stack, None
     extra = {'image_source': image_source}
     if image_source == 'url':
         extra.update({'image_url': image_url, 'image_sha256': image_sha256})

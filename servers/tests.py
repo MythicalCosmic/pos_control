@@ -342,3 +342,25 @@ class TestAgentScript:
         job.flush()
         logged = [body for path, body in sent if path.endswith('/8/log')][0]['lines'][0]['text']
         assert 'super-secret' not in logged
+
+
+@pytest.mark.django_db
+def test_adopt_a_stack_set_up_by_hand(vendor, tenant, server):
+    response = vendor.post('/stacks', {
+        'tenant_id': tenant.pk, 'server_id': server.pk, 'slug': 'sultan', 'adopt': True,
+        'stack_dir': '/root/sultan-tandir-pos', 'compose_project': 'sultan_tandir_cloud',
+        'api_domain': 'sultan-pos.169.58.114.63.nip.io', 'branch_id': 'sultan-tandir-main',
+        'branch_token': 'A' * 43, 'server_image': 'alpha_pos_server:sultan-tz-6c112ba',
+        'admin_email': 'admin@sultantandir.local'})
+    assert response.status_code == 201, response.content
+    data = response.json()['data']
+    assert data['job'] is None and data['stack']['status'] == 'ready'
+    assert data['stack']['stack_dir'] == '/root/sultan-tandir-pos'
+    assert not AgentJob.objects.exists()
+    assert vendor.post(f"/stacks/{data['stack']['id']}/reveal").json()['data']['branch_token'] == 'A' * 43
+    bad = vendor.post('/stacks', {
+        'tenant_id': tenant.pk, 'server_id': server.pk, 'slug': 'other', 'adopt': True,
+        'stack_dir': '/etc', 'compose_project': 'x', 'server_image': 'alpha_pos_server:x',
+        'admin_email': 'a@b.local'})
+    assert bad.status_code == 422 and {'stack_dir', 'compose_project'} <= set(bad.json()['errors'])
+

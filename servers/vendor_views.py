@@ -228,7 +228,8 @@ def stacks(request):
 STACK_FIELDS = {'tenant_id', 'server_id', 'slug', 'api_domain', 'panel_domain', 'server_image',
                 'image_source', 'image_url', 'image_sha256', 'panel_image', 'time_zone',
                 'admin_email', 'org_name', 'branch_id', 'panel_locale', 'panel_currency',
-                'panel_loyalty'}
+                'panel_loyalty', 'adopt', 'stack_dir', 'compose_project', 'branch_token',
+                'admin_password'}
 
 
 @idempotent
@@ -251,7 +252,11 @@ def _create_stack(request):
         return _field_error('tenant_id', 'Restaurant not found.')
     if server is None:
         return _field_error('server_id', 'Server not found.')
-    text = {key: str(body.get(key) or '').strip() for key in STACK_FIELDS - {'tenant_id', 'server_id'}}
+    adopt = body.get('adopt', False)
+    if not isinstance(adopt, bool):
+        return _field_error('adopt', 'Enter true or false.')
+    text = {key: str(body.get(key) or '').strip()
+            for key in STACK_FIELDS - {'tenant_id', 'server_id', 'adopt'}}
     slug = text['slug'] or (tenant.slug or '').split('-')[0]
     try:
         with transaction.atomic():
@@ -264,14 +269,18 @@ def _create_stack(request):
                 image_source=text['image_source'] or 'local', image_url=text['image_url'],
                 image_sha256=text['image_sha256'], panel_locale=text['panel_locale'],
                 panel_currency=text['panel_currency'], panel_loyalty=text['panel_loyalty'],
+                adopt=adopt, stack_dir=text['stack_dir'], compose_project=text['compose_project'],
+                branch_token=text['branch_token'], admin_password=text['admin_password'],
             )
             audit(ControlEvent.Action.STACK_CREATE, actor=request.user, tenant=tenant,
-                  stack_id=stack.pk, slug=stack.slug, server_id=server.pk)
-            audit(ControlEvent.Action.JOB_QUEUE, actor=request.user, tenant=tenant,
-                  job_id=job.pk, kind=job.kind, server_id=server.pk)
+                  stack_id=stack.pk, slug=stack.slug, server_id=server.pk, adopted=adopt)
+            if job is not None:
+                audit(ControlEvent.Action.JOB_QUEUE, actor=request.user, tenant=tenant,
+                      job_id=job.pk, kind=job.kind, server_id=server.pk)
     except ServerInputError as exc:
         return _validation(exc.errors)
-    return data_response({'stack': stack_data(stack), 'job': job_data(job)}, status=201)
+    return data_response({'stack': stack_data(stack), 'job': job_data(job) if job else None},
+                         status=201)
 
 
 @vendor_auth(methods={'GET', 'PATCH'})

@@ -300,6 +300,8 @@ redemption, valid 1 h, at most 3 downloads (a retry after a broken transfer). `4
      "panel_image": "" , "time_zone": "Europe/Istanbul", "admin_email": "admin@sultantandir.local",
      "org_name"?: "Sultan Tandir", "branch_id"?: "sultan-main" }` → `201 { "stack": CloudStack, "job": AgentJob }`.
   Domains default to `<slug>-pos.<host>.nip.io` / `<slug>-panel.<host>.nip.io`.
+  **Adopt** a stack that already runs (set up by hand): add `"adopt": true, "stack_dir", "compose_project",
+  "branch_token"?, "admin_password"?` → `201 { "stack": CloudStack (status ready), "job": null }` — no job runs.
 - `GET /api/admin/stacks/{id}`; `PATCH` (`backup_every_hours`, `notes`, images).
 - `POST /api/admin/stacks/{id}/jobs` (perm `servers.manage`) `{ "kind": "upgrade_stack" | "backup_stack" |
   "health" | "restart_stack", "params": { "server_image"?: "…" } }` → `201 AgentJob`.
