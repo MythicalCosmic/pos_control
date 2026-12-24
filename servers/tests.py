@@ -13,7 +13,7 @@ from django.test import Client
 from django.utils import timezone
 
 from licenses.models import ControlEvent
-from servers.models import AgentJob, AgentJobLog, CloudStack, Server
+from servers.models import AgentJob, CloudStack, Server
 from servers.services import agent_sha256
 from tenants.models import Tenant
 

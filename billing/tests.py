@@ -201,7 +201,7 @@ class TestGracePeriod:
 
     def test_zero_grace_means_instant_lockout(self):
         t = _tenant(balance=Decimal('0'))
-        sub = Subscription.objects.create(
+        Subscription.objects.create(
             tenant=t, price=Decimal('30'), period_days=30, grace_days=0,
         )
         # No paid_through ever → straight to EXPIRED, no grace.
@@ -603,7 +603,7 @@ class TestApprovePlanChangeAdminAction:
 
     def test_approve_swaps_plan_and_copies_pricing(self):
         from django.test import Client
-        from billing.models import PlanChangeRequest, Subscription
+        from billing.models import PlanChangeRequest
         user, t, sub, req, new_plan = self._seed()
 
         c = Client(); c.force_login(user)
@@ -624,7 +624,7 @@ class TestApprovePlanChangeAdminAction:
 
     def test_reject_does_not_change_subscription(self):
         from django.test import Client
-        from billing.models import PlanChangeRequest, Subscription
+        from billing.models import PlanChangeRequest
         user, t, sub, req, _new = self._seed()
 
         c = Client(); c.force_login(user)

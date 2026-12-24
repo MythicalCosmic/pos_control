@@ -507,7 +507,6 @@ class TestSaveModelAudit:
 
         user = User.objects.create_user(username='s', password='p', is_staff=True)
         row = _issue_active_key()
-        before = LicenseKey.objects.get(pk=row.pk)
 
         # Simulate the admin's save flow: status changed in memory, then
         # save_model called by Django's admin internals.
