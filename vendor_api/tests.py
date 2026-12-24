@@ -646,12 +646,16 @@ class TestActivityAndMetadata:
             "/api/admin/invites",
             {
                 "intended_email": "utc@example.com",
-                "expires_at": "2026-09-01T05:00:00+05:00",
+                # A year ahead, written in Tashkent time: the answer must be UTC.
+                "expires_at": f"{timezone.now().year + 1}-09-01T05:00:00+05:00",
             },
             token,
         )
         assert response.status_code == 201
-        assert response.json()["data"]["expires_at"] == "2026-09-01T00:00:00Z"
+        assert (
+            response.json()["data"]["expires_at"]
+            == f"{timezone.now().year + 1}-09-01T00:00:00Z"
+        )
 
     @override_settings(
         CORS_ALLOW_ALL_ORIGINS=False,
