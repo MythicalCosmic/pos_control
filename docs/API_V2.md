@@ -357,6 +357,11 @@ Agent protocol (`/api/agent/`, not for the UI): `GET install.sh`, `GET agent.py`
   till's update manifest format) and `GET /api/v1/updates/<product>/<channel>/<release_id>/<filename>` → the file.
 - `PATCH /api/admin/restaurants/{id}` `{ "update_channel": "stable" }` assigns a restaurant to a channel.
 
+## System status
+`GET /api/admin/system/status` gains `v2`: `{ "public_url", "secrets_key": "dedicated|derived_from_secret_key",
+"files_root_writable", "update_repo", "releases_import_dir", "snapshot_binary", "renew_ahead_days" }` — what is
+configured on this server (the Settings page can list what is missing).
+
 ## Event actions added
 `INSTALL_CODE_CREATE, INSTALL_CODE_REVOKE, INSTALL_CODE_REDEEM, INSTALL_CODE_REVEAL, CHECK_NOW, TENANT_UPDATE,
 CONTACT_CHANGE, NOTE_CHANGE, BRAND_VERSION_CREATE, BRAND_PUBLISH, INSTALLER_BUILD, DOWNLOAD_SHARE, SERVER_CREATE,

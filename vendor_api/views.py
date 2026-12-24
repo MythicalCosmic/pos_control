@@ -1305,8 +1305,34 @@ def system_status(request):
             ).count(),
             "heartbeat_ingestion_lag_seconds": lag,
             "health_thresholds": health_thresholds(),
+            "v2": _v2_readiness(),
         }
     )
+
+
+def _v2_readiness():
+    """What the control center v2 features have to work with on this server."""
+    import os
+    from pathlib import Path
+
+    root = Path(settings.CONTROL_FILES_ROOT)
+    try:
+        root.mkdir(parents=True, exist_ok=True)
+        files_ok = os.access(root, os.W_OK)
+    except OSError:
+        files_ok = False
+    repo = settings.UPDATE_REPO_DIR
+    return {
+        "public_url": settings.CONTROL_PUBLIC_URL or None,
+        "secrets_key": "dedicated" if settings.CONTROL_SECRETS_KEY else "derived_from_secret_key",
+        "files_root_writable": files_ok,
+        "update_repo": bool(repo) and (Path(repo) / "metadata" / "targets.json").is_file(),
+        "releases_import_dir": bool(settings.RELEASES_IMPORT_DIR)
+        and Path(settings.RELEASES_IMPORT_DIR).is_dir(),
+        "snapshot_binary": bool(settings.TILL_SNAPSHOT_BINARY)
+        and Path(settings.TILL_SNAPSHOT_BINARY).is_file(),
+        "renew_ahead_days": settings.BILLING_RENEW_AHEAD_DAYS,
+    }
 
 
 @vendor_auth()

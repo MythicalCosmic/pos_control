@@ -618,6 +618,9 @@ class TestActivityAndMetadata:
         assert status.status_code == 200
         assert status.json()["data"]["database_reachable"] is True
         assert "heartbeat_ingestion_lag_seconds" in status.json()["data"]
+        v2 = status.json()["data"]["v2"]
+        assert v2["secrets_key"] in ("dedicated", "derived_from_secret_key")
+        assert v2["renew_ahead_days"] == 3
 
     def test_secret_license_hash_is_never_serialized(self, auth, tenant):
         client, token, _ = auth
