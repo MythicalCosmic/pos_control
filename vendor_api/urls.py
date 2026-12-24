@@ -2,6 +2,7 @@ from django.urls import path
 
 from brands import vendor_views as brand_views
 from installs import vendor_views as install_views
+from releases import vendor_views as release_views
 from servers import vendor_views as server_views
 from vendor_api import auth_views, views
 
@@ -55,6 +56,9 @@ urlpatterns = [
     path("brands/<slug:pack_id>/versions/<int:version>/snapshots", brand_views.brand_snapshots),
     path("brands/<slug:pack_id>/versions/<int:version>/snapshots/<str:name>", brand_views.brand_snapshot_file),
     path("brands/<slug:pack_id>/versions/<int:version>/assets/<str:name>", brand_views.brand_asset),
+    path("downloads", release_views.downloads),
+    path("downloads/<int:download_id>/file", release_views.download_file),
+    path("downloads/<int:download_id>/share", release_views.download_share),
     path("servers", server_views.servers),
     path("servers/<int:server_id>", server_views.server_detail),
     path("servers/<int:server_id>/enroll", server_views.server_enroll),
@@ -65,6 +69,12 @@ urlpatterns = [
     path("jobs", server_views.jobs),
     path("jobs/<int:job_id>", server_views.job_detail),
     path("jobs/<int:job_id>/cancel", server_views.job_cancel),
+    path("releases", release_views.releases),
+    path("releases/import-manifest", release_views.import_manifest),
+    path("releases/scan-update-repo", release_views.scan_repo),
+    path("channels", release_views.channels),
+    path("channels/<int:channel_id>", release_views.channel_detail),
+    path("channels/<int:channel_id>/promote", release_views.channel_promote),
     path("", views.api_not_found),
     path("<path:unmatched>", views.api_not_found),
 ]
