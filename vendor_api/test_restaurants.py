@@ -243,3 +243,27 @@ class TestFleet:
         assert {v['version'] for v in data['till_versions']} == {'1.0.23', '1.0.26'}
         assert data['thresholds']['renew_ahead_days'] == 3
         assert vendor.get('/fleet?quiet_hours=0').status_code == 422
+
+
+def _queries(vendor, path):
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+    with CaptureQueriesContext(connection) as ctx:
+        assert vendor.get(path).status_code == 200
+    return len(ctx.captured_queries)
+
+
+def test_portfolio_and_fleet_stay_cheap(vendor, plans):
+    """About three queries per restaurant (its billing), not per till."""
+    def add(count):
+        for i in range(count):
+            tenant = _restaurant(f'R{Tenant.objects.count()}', f'r{Tenant.objects.count()}@x.local',
+                                 plan=plans['pro'], paid_days=10)
+            for _ in range(3):
+                _till(tenant, minutes_ago=5)
+    add(5)
+    small = (_queries(vendor, '/restaurants?page_size=200'), _queries(vendor, '/fleet'))
+    add(10)
+    large = (_queries(vendor, '/restaurants?page_size=200'), _queries(vendor, '/fleet'))
+    for before, after in zip(small, large):
+        assert after - before <= 10 * 4

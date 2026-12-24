@@ -108,11 +108,13 @@ def tenant_ref(tenant):
     return {"id": tenant.pk, "org_name": tenant.org_name, "email": tenant.email}
 
 
-def license_data(license_key, *, now=None, include_notes=True):
+def license_data(license_key, *, now=None, include_notes=True, billing=None):
+    """``billing``: the tenant's resolve() result when the caller already has it
+    (saves three queries per key on fleet-wide pages)."""
     hb = last_heartbeat(license_key)
     computed = license_key.status
     if license_key.status == LicenseKey.Status.ACTIVE:
-        result = resolve(license_key.tenant, now=now, charge=False)
+        result = billing or resolve(license_key.tenant, now=now, charge=False)
         computed = result.status
     data = {
         "id": license_key.pk,

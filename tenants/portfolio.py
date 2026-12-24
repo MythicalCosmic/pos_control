@@ -44,8 +44,7 @@ def _event(key):
 def till_data(key, *, now, billing=None):
     """v1 license_data + what the 360° page and fleet board need."""
     event = _event(key)
-    # license_data() resolves billing per key; pass the tenant's result in.
-    data = license_data(key, now=now)
+    data = license_data(key, now=now, billing=billing)
     payload = event.payload if event and isinstance(event.payload, dict) else {}
     metrics = payload.get('metrics') if isinstance(payload.get('metrics'), dict) else {}
     if data.get('last_heartbeat') is not None:
