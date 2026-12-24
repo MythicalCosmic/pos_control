@@ -133,6 +133,10 @@ class TestCodes:
         assert vendor.post('/install-codes', {'tenant_id': sultan.pk,
                                               'cloud': {'sync_url': 'ftp://x', 'branch_id': 'b'}}
                            ).status_code == 422
+        # The engine's own rules for branch ids and tokens.
+        for cloud in ({'sync_url': 'https://x/api/sync', 'branch_id': '-bad', 'branch_token': 'tok12345'},
+                      {'sync_url': 'https://x/api/sync', 'branch_id': 'main', 'branch_token': 'has space 1'}):
+            assert vendor.post('/install-codes', {'tenant_id': sultan.pk, 'cloud': cloud}).status_code == 422
         assert reader.post('/install-codes', {'tenant_id': sultan.pk}).status_code == 403
         assert reader.get('/install-codes').status_code == 200
 
@@ -240,7 +244,7 @@ class TestRedeem:
                               'branch_token': 'typed-token-123456'})
         body = _redeem(code['code']).json()
         assert body['success'] is True
-        assert set(body['data']) == {'tenant', 'license', 'cloud', 'region', 'brand_pack'}
+        assert set(body['data']) == {'server_now', 'tenant', 'license', 'cloud', 'region', 'brand_pack'}
         assert set(body['data']['license']) >= {'key', 'status', 'plan', 'paid_through'}
         assert body['data']['cloud']['branch_token'] == 'typed-token-123456'
         assert body['data']['brand_pack'] is None

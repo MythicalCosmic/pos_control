@@ -30,7 +30,7 @@ DOMAIN_RE = re.compile(r'^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a
 IMAGE_RE = re.compile(r'^[a-z0-9][a-z0-9._/-]{0,200}(:[A-Za-z0-9._-]{1,128})?(@sha256:[0-9a-f]{64})?$')
 TZ_RE = re.compile(r'^[A-Za-z_]{1,32}(/[A-Za-z0-9_+-]{1,32}){0,2}$')
 PATH_RE = re.compile(r'^/[A-Za-z0-9._/-]{1,250}$')
-BRANCH_RE = re.compile(r'^[A-Za-z0-9._-]{1,120}$')
+BRANCH_RE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$')  # = the engine's rule
 CONTAINER_RE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$')
 ORG_RE = re.compile(r'^[^\x00-\x1f\'"`$\\]{1,200}$')
 HOST_RE = re.compile(r'^[A-Za-z0-9.:-]{2,255}$')
@@ -445,7 +445,7 @@ def new_stack(*, tenant, server, slug, server_image, admin_email, user, api_doma
         errors['org_name'] = 'The restaurant name has characters the server cannot take.'
     branch_id = branch_id or f'{slug}-main'
     if not BRANCH_RE.match(branch_id):
-        errors['branch_id'] = 'Use letters, digits, dots, dashes or underscores.'
+        errors['branch_id'] = 'Up to 64 letters, digits, dots, colons, dashes or underscores.'
     if image_source not in ('local', 'pull', 'url'):
         errors['image_source'] = 'Use local, pull or url.'
     if image_source == 'url' and (not image_url.startswith('https://')

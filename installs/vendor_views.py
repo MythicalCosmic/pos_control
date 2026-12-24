@@ -1,4 +1,6 @@
 """Install codes vendor API (docs/API_V2.md §3)."""
+import re
+
 from django.db import transaction
 from django.utils import timezone
 
@@ -8,6 +10,7 @@ from installs.models import InstallCode
 from installs.services import CodeError, clean_region, code_data, create_code, qr_data_uri, reveal_code
 from licenses.models import ControlEvent
 from servers.models import CloudStack
+from servers.services import BRANCH_RE
 from tenants.models import Tenant
 from vendor_api.auth import data_response, error, idempotent, parse_json, vendor_auth
 from vendor_api.common import audit
@@ -103,6 +106,11 @@ def _create(request):
                 return _field_error('cloud', 'cloud.sync_url must start with https://.')
             if not values['sync_url'] or not values['branch_id']:
                 return _field_error('cloud', 'Give the sync address and the branch id (or pick a stack).')
+            # The engine refuses anything else (alpha_pos_local desktop/install_code.py).
+            if not BRANCH_RE.match(values['branch_id']):
+                return _field_error('cloud', 'cloud.branch_id: up to 64 letters, digits, . : _ -')
+            if values['branch_token'] and not re.fullmatch(r'[\x21-\x7e]{8,256}', values['branch_token']):
+                return _field_error('cloud', 'cloud.branch_token: 8–256 visible characters, no spaces.')
             cloud = values
     try:
         region = clean_region(body.get('region'))

@@ -43,7 +43,7 @@ IMAGE_RE = re.compile(r'^[a-z0-9][a-z0-9._/-]{0,200}(:[A-Za-z0-9._-]{1,128})?(@s
 EMAIL_RE = re.compile(r'^[^@\s"\'\\]{1,64}@[A-Za-z0-9.-]{1,190}$')
 TZ_RE = re.compile(r'^[A-Za-z_]{1,32}(/[A-Za-z0-9_+-]{1,32}){0,2}$')
 PATH_RE = re.compile(r'^/[A-Za-z0-9._/-]{1,250}$')
-BRANCH_RE = re.compile(r'^[A-Za-z0-9._-]{1,120}$')
+BRANCH_RE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$')  # = the engine's rule
 TOKEN_RE = re.compile(r'^[A-Za-z0-9_-]{16,256}$')
 CONTAINER_RE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$')
 ORG_RE = re.compile(r'^[^\x00-\x1f\'"`$\\]{1,200}$')

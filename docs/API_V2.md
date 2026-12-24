@@ -182,7 +182,8 @@ Any of `org_name, email, notes, slug, city, country, time_zone, phone, address, 
 - `POST /api/admin/install-codes/{id}/revoke` (perm `installs.manage`) `{ "reason"? }` → `InstallCode`.
 
 ### `POST /api/v1/install/redeem` (public; the engine calls it)
-Request and answers exactly as in the contract (§3). Codes are matched case-insensitively with dashes/spaces
+Request and answers exactly as in the contract (§3); `data` also carries `server_now` (the engine may anchor its
+clock on it) and `license.expires_at` (the offline lock moment, like the heartbeat's). Codes are matched case-insensitively with dashes/spaces
 ignored. Errors: `404 INSTALL_CODE_UNKNOWN`, `410 INSTALL_CODE_USED`, `410 INSTALL_CODE_EXPIRED` (also a revoked
 code), `409 INSTALL_CODE_ROLE` (a terminal code redeemed as main or the reverse), `422 validation_error`,
 `429 RATE_LIMITED` (+ `Retry-After`; `INSTALL_REDEEM_MAX_FAILURES` failures per IP per

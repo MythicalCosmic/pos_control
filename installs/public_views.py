@@ -190,6 +190,7 @@ def redeem(request):
 
     region = dict(code.region or {})
     response = JsonResponse({'success': True, 'data': {
+        'server_now': now.isoformat(),
         'tenant': {'id': tenant.pk, 'name': tenant.org_name},
         'license': license_payload,
         'cloud': cloud_payload,
