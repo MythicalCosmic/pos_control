@@ -318,3 +318,24 @@ class TestBrandStudioApi:
         assert reader.post('/brands', {'tenant_id': tenant.pk}).status_code == 403
         assert reader.upload('/brands/sultan-tandir/versions', {'brand': '{}'}).status_code == 403
         assert reader.get('/brands').status_code == 200
+
+
+@pytest.mark.django_db
+def test_multipart_save_is_idempotent(vendor):
+    tenant = Tenant.objects.create(org_name='Kafe', email='kafe@alpha.local', slug='kafe')
+    vendor.post('/brands', {'tenant_id': tenant.pk})
+    brand = json.dumps(packer.default_brand('kafe', 'Kafe'))
+
+    def send():
+        mark = io.BytesIO(logo())
+        mark.name = 'mark.png'
+        return vendor.upload('/brands/kafe/versions', {'brand': brand, 'mark': mark}, key='save-1')
+
+    first, second = send(), send()
+    assert first.status_code == second.status_code == 201
+    assert first.json() == second.json()
+    assert BrandPack.objects.get(pack_id='kafe').versions.count() == 1
+    other = io.BytesIO(logo(color=(10, 80, 160)))
+    other.name = 'mark.png'
+    conflict = vendor.upload('/brands/kafe/versions', {'brand': brand, 'mark': other}, key='save-1')
+    assert conflict.status_code == 409 and conflict.json()['code'] == 'idempotency_conflict'
