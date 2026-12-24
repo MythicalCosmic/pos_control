@@ -174,7 +174,8 @@ Any of `org_name, email, notes, slug, city, country, time_zone, phone, address, 
     "brand_version": 3 | null, "label": "" }
   ```
   `region` defaults from the published brand pack, else the restaurant profile, else Uzbekistan. `brand_version`
-  defaults to the published version. A `terminal` code ignores `plan_id` and `cloud`.
+  defaults to the published version (`false` = no brand pack: the till keeps its built-in kit). A `terminal` code
+  ignores `plan_id` and `cloud`.
   → `201 { data: { …InstallCode…, "code": "K7QD-2MHX-9TPA", "qr_svg": "data:image/svg+xml;base64,…" } }`
   (the cleartext code is in this answer and in `reveal` only).
 - `GET /api/admin/install-codes/{id}` → `InstallCode`.

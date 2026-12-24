@@ -118,14 +118,17 @@ def _create(request):
         return _field_error(exc.field, exc.message)
     pack = BrandPack.objects.filter(tenant=tenant).select_related('published_version').first()
     version = pack.published_version if pack else None
-    if body.get('brand_version') not in (None, ''):
-        number, err = _integer(body['brand_version'], 'brand_version')
+    raw_version = body.get('brand_version')
+    if raw_version is False:
+        version = None  # explicitly no brand pack: the till keeps its kit
+    elif raw_version not in (None, ''):
+        number, err = _integer(raw_version, 'brand_version')
         if err:
             return err
         version = pack.versions.filter(version=number).first() if pack else None
         if version is None:
             return _field_error('brand_version', "That brand version is not this restaurant's.")
-    if version is None and pack is not None:
+    if version is None and pack is not None and raw_version is not False:
         version = pack.versions.order_by('-version').first()
     label = body.get('label') or ''
     if not isinstance(label, str):

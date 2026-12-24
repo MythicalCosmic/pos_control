@@ -248,3 +248,13 @@ class TestRedeem:
         assert set(body['data']['license']) >= {'key', 'status', 'plan', 'paid_through'}
         assert body['data']['cloud']['branch_token'] == 'typed-token-123456'
         assert body['data']['brand_pack'] is None
+
+
+@pytest.mark.django_db
+def test_a_code_can_carry_no_brand(vendor, sultan, brand):
+    data = _create(vendor, sultan, role='terminal', brand_version=False)
+    assert data['brand_version'] is None
+    assert _redeem(data['code'], 'terminal').json()['data']['brand_pack'] is None
+    assert _create(vendor, sultan, role='terminal')['brand_version'] == {'pack_id': 'sultan-tandir',
+                                                                        'version': 1}
+
