@@ -63,8 +63,9 @@ class TestPortfolio:
         assert rows['Smart Food']['tills'] == {'total': 1, 'online': 1, 'quiet': 0, 'revoked': 0}
         # Şehir: locks in 4 + 3 days, wallet empty, till silent 30 h.
         assert set(rows['Şehir Cafe']['chips']) == {'LICENCE_EXPIRING', 'TILLS_OFFLINE', 'BALANCE_LOW'}
-        # Sultan: paid a year ahead, but the wallet can't cover the next charge.
-        assert rows['Sultan Tandir']['chips'] == ['BALANCE_LOW']
+        # Sultan: paid a year ahead; the empty wallet only matters near the charge.
+        assert rows['Sultan Tandir']['chips'] == ['OK']
+        assert rows['Sultan Tandir']['next_renewal']['covered'] is False
         assert rows['Sultan Tandir']['next_renewal']['days_left'] >= 357
         assert rows['Old Cafe']['status'] == 'EXPIRED'
         assert 'EXPIRED' in rows['Old Cafe']['chips']

@@ -122,8 +122,12 @@ def compute_chips(*, status, keys, result, sub, stacks, now):
         chips.append('CLOUD_DOWN')
     if any(is_quiet(k, now=now, hours=quiet_hours) for k in keys):
         chips.append('TILLS_OFFLINE')
+    # Only worth a chip when the next charge is near: a restaurant prepaid a
+    # year ahead with an empty wallet is fine for months.
+    due_soon = result.paid_through is not None and (
+        result.paid_through - now <= timedelta(days=settings.FLEET_BALANCE_LOW_DAYS))
     if (sub is not None and sub.status == sub.Status.ACTIVE and result.next_charge
-            and not result.covered and status != 'EXPIRED'):
+            and not result.covered and status != 'EXPIRED' and due_soon):
         chips.append('BALANCE_LOW')
     return [c for c in CHIP_ORDER if c in chips] or ['OK']
 

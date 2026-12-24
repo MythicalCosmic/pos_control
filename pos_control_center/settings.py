@@ -268,6 +268,8 @@ FLEET_QUIET_HOURS = int(os.environ.get("FLEET_QUIET_HOURS", "24"))
 FLEET_EXPIRING_DAYS = int(os.environ.get("FLEET_EXPIRING_DAYS", "7"))
 FLEET_BACKUP_MAX_AGE_HOURS = int(os.environ.get("FLEET_BACKUP_MAX_AGE_HOURS", "36"))
 FLEET_SLOW_MS = int(os.environ.get("FLEET_SLOW_MS", "1500"))
+# BALANCE_LOW only when the uncovered charge is this close.
+FLEET_BALANCE_LOW_DAYS = int(os.environ.get("FLEET_BALANCE_LOW_DAYS", "30"))
 # Install codes (public redeem endpoint).
 INSTALL_CODE_DEFAULT_HOURS = int(os.environ.get("INSTALL_CODE_DEFAULT_HOURS", "72"))
 INSTALL_REDEEM_WINDOW_SECONDS = int(

@@ -41,7 +41,8 @@ Row (`RestaurantRow`):
   `TILLS_OFFLINE` (a non-revoked till silent > `FLEET_QUIET_HOURS`, default 24, or never seen),
   `LICENCE_EXPIRING` (locks within `FLEET_EXPIRING_DAYS`, default 7, and the wallet does not cover the next charge),
   `EXPIRED`, `SUSPENDED`, `CLOUD_DOWN` (a cloud stack whose last check failed or is older than 30 min while ready),
-  `BALANCE_LOW` (wallet < next charge on a paid plan), `OK`.
+  `BALANCE_LOW` (wallet < next charge on a paid plan and that charge is within `FLEET_BALANCE_LOW_DAYS`,
+  default 30), `OK`.
 - `next_renewal` is `null` for a free plan or no subscription. `renews_from` = `at − BILLING_RENEW_AHEAD_DAYS`
   (the first moment a heartbeat or the daily job may charge), `locks_at` = when an unpaid till locks
   (`paid_through + grace_days`), `covered` = wallet ≥ amount.
