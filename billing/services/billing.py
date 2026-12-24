@@ -5,9 +5,13 @@ Three entry points:
 
 - ``settle(subscription, now)`` — charge one period from the wallet if a charge
   is due and affordable, advancing ``paid_through``. Idempotent per period:
-  calling it repeatedly between periods is a no-op. Re-anchors the period at
-  ``now`` on each charge, so a lapsed install that gets topped up gets a fresh
-  full period rather than being billed for the downtime.
+  calling it repeatedly between periods is a no-op. A charge is due from
+  ``BILLING_RENEW_AHEAD_DAYS`` before ``paid_through`` (early renewal: a paying
+  restaurant is renewed days before the renewal moment, so a control-center
+  outage across that moment cannot lock it); an early charge extends the
+  period from the old ``paid_through`` (no day is lost), while a lapsed
+  install that gets topped up restarts at ``now`` rather than being billed for
+  the downtime.
 - ``credit_balance(tenant, amount, ...)`` — add money to the wallet, write a
   TOPUP ``Payment`` (idempotent on ``(source, external_id)``), then settle so a
   cut-off install revives on its very next heartbeat. Called only from the
@@ -31,6 +35,7 @@ from datetime import timedelta
 from decimal import Decimal
 from typing import Optional
 
+from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
@@ -68,12 +73,37 @@ class BillingResult:
     # tenant's `grace_days` cushion. Status stays ACTIVE during grace; the
     # heartbeat sets `warn=True` so the POS banner can scream "pay now".
     in_grace: bool = False
+    # The moment this tenant stops being ACTIVE if nothing is paid: the end of
+    # the grace cushion for a paid subscription, paid_through for a canceled
+    # one, None when nothing ever locks (free plan, no subscription). This is
+    # what a till may enforce offline (the heartbeat's expires_at).
+    locks_at: Optional[object] = None
+    # First moment a heartbeat or the billing job may charge the next period.
+    renews_from: Optional[object] = None
+    # The next period's price, and whether the wallet already covers it.
+    next_charge: Optional[Decimal] = None
+    covered: bool = False
+
+
+def renew_ahead(subscription: Subscription) -> timedelta:
+    """How long before ``paid_through`` the next period may be charged.
+
+    ``BILLING_RENEW_AHEAD_DAYS`` (default 3), never more than half a period,
+    so one charge always moves ``paid_through`` out of the window again (a
+    short plan cannot be charged twice in a row)."""
+    days = max(0, int(getattr(settings, 'BILLING_RENEW_AHEAD_DAYS', 3)))
+    half_period = timedelta(days=max(1, subscription.period_days)) / 2
+    return min(timedelta(days=days), half_period)
 
 
 def settle(subscription: Subscription, now=None) -> None:
     """Charge one period if due and affordable. No-op when not due, when the
     plan is free/canceled, or when the wallet can't cover the price (in which
-    case ``paid_through`` is left in the past so ``resolve`` reports EXPIRED)."""
+    case ``paid_through`` is left in the past so ``resolve`` reports EXPIRED).
+
+    Due = ``paid_through`` is less than :func:`renew_ahead` away (or past, or
+    never set). An early charge extends the period from the old
+    ``paid_through``; a charge after a lapse starts the new period now."""
     now = now or timezone.now()
 
     # Cheap pre-checks without a lock — re-checked under the lock below.
@@ -86,7 +116,7 @@ def settle(subscription: Subscription, now=None) -> None:
         sub = Subscription.objects.select_for_update().get(pk=subscription.pk)
         if sub.status != Subscription.Status.ACTIVE or sub.price <= 0:
             return
-        if sub.paid_through is not None and sub.paid_through > now:
+        if sub.paid_through is not None and sub.paid_through - renew_ahead(sub) > now:
             return  # current period still has time left
 
         tenant = Tenant.objects.select_for_update().get(pk=sub.tenant_id)
@@ -96,7 +126,10 @@ def settle(subscription: Subscription, now=None) -> None:
         tenant.balance = tenant.balance - sub.price
         tenant.save(update_fields=['balance', 'updated_at'])
 
-        sub.paid_through = now + timedelta(days=sub.period_days)
+        # Early renewal continues the paid period; a lapsed one restarts now.
+        early = sub.paid_through is not None and sub.paid_through > now
+        start = sub.paid_through if early else now
+        sub.paid_through = start + timedelta(days=sub.period_days)
         sub.last_charged_at = now
         sub.save(update_fields=['paid_through', 'last_charged_at', 'updated_at'])
 
@@ -106,7 +139,10 @@ def settle(subscription: Subscription, now=None) -> None:
             kind=Payment.Kind.CHARGE,
             source=Payment.Source.SYSTEM,
             balance_after=tenant.balance,
-            note=f'subscription charge ({sub.period_days}d)',
+            note=(
+                f'subscription charge ({sub.period_days}d, early renewal)'
+                if early else f'subscription charge ({sub.period_days}d)'
+            ),
         )
 
     # Keep the caller's in-memory objects fresh.
@@ -227,6 +263,17 @@ def resolve(tenant: Tenant, now=None, *, charge=True) -> BillingResult:
             # are "pay now or get locked out" states for the operator.
             warn = in_grace or days_remaining <= sub.warn_days
 
+    locks_at = None
+    renews_from = None
+    next_charge = None
+    if sub.status == Subscription.Status.CANCELED:
+        locks_at = sub.paid_through
+    elif sub.price > 0:
+        next_charge = sub.price
+        if sub.paid_through is not None:
+            locks_at = sub.paid_through + timedelta(days=sub.grace_days)
+            renews_from = sub.paid_through - renew_ahead(sub)
+
     return BillingResult(
         status='ACTIVE' if active else 'EXPIRED',
         paid_through=sub.paid_through,
@@ -234,4 +281,8 @@ def resolve(tenant: Tenant, now=None, *, charge=True) -> BillingResult:
         days_remaining=days_remaining,
         warn=warn,
         in_grace=in_grace,
+        locks_at=locks_at,
+        renews_from=renews_from,
+        next_charge=next_charge,
+        covered=next_charge is not None and tenant.balance >= next_charge,
     )

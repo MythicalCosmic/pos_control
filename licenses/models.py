@@ -75,6 +75,16 @@ class LicenseKey(models.Model):
 
     notes = models.TextField(blank=True, default="")
 
+    # Which machine holds this key ("KASSA-1") and its role (main till,
+    # terminal, cloud). Filled by install-code redemption; editable by staff.
+    label = models.CharField(max_length=120, blank=True, default="")
+    role = models.CharField(max_length=16, blank=True, default="")
+
+    # «Check now»: the vendor asked this install to re-check its licence and
+    # updates; the next heartbeat answer carries check_now=true once.
+    check_now_at = models.DateTimeField(null=True, blank=True)
+    check_now_delivered_at = models.DateTimeField(null=True, blank=True)
+
     created_at = models.DateTimeField(auto_now_add=True)
     revoked_at = models.DateTimeField(null=True, blank=True)
 
@@ -228,6 +238,35 @@ class ControlEvent(models.Model):
         PLAN_CHANGE_APPROVE = "PLAN_CHANGE_APPROVE", "Plan change approved"
         PLAN_CHANGE_REJECT = "PLAN_CHANGE_REJECT", "Plan change rejected"
         UNLOCK_GENERATED = "UNLOCK_GENERATED", "Perpetual unlock generated"
+        # Control center v2.
+        TENANT_CREATE = "TENANT_CREATE", "Restaurant created"
+        TENANT_UPDATE = "TENANT_UPDATE", "Restaurant profile changed"
+        SUBSCRIPTION_BIND = "SUBSCRIPTION_BIND", "Plan bound to subscription"
+        CONTACT_CHANGE = "CONTACT_CHANGE", "Contact changed"
+        NOTE_CHANGE = "NOTE_CHANGE", "Note changed"
+        CHECK_NOW = "CHECK_NOW", "Check now requested"
+        INSTALL_CODE_CREATE = "INSTALL_CODE_CREATE", "Install code created"
+        INSTALL_CODE_REVOKE = "INSTALL_CODE_REVOKE", "Install code revoked"
+        INSTALL_CODE_REVEAL = "INSTALL_CODE_REVEAL", "Install code shown again"
+        INSTALL_CODE_REDEEM = "INSTALL_CODE_REDEEM", "Install code redeemed"
+        BRAND_VERSION_CREATE = "BRAND_VERSION_CREATE", "Brand pack version saved"
+        BRAND_PUBLISH = "BRAND_PUBLISH", "Brand pack published"
+        INSTALLER_BUILD = "INSTALLER_BUILD", "Branded installer built"
+        DOWNLOAD_SHARE = "DOWNLOAD_SHARE", "Download link shared"
+        SERVER_CREATE = "SERVER_CREATE", "Server added"
+        SERVER_UPDATE = "SERVER_UPDATE", "Server changed"
+        AGENT_ENROLL_TOKEN = "AGENT_ENROLL_TOKEN", "Agent install command issued"
+        AGENT_ENROLLED = "AGENT_ENROLLED", "Server agent enrolled"
+        STACK_CREATE = "STACK_CREATE", "Cloud stack created"
+        STACK_UPDATE = "STACK_UPDATE", "Cloud stack changed"
+        STACK_REVEAL = "STACK_REVEAL", "Cloud stack login shown"
+        JOB_QUEUE = "JOB_QUEUE", "Server job queued"
+        JOB_FINISH = "JOB_FINISH", "Server job finished"
+        JOB_CANCEL = "JOB_CANCEL", "Server job cancelled"
+        RELEASE_CREATE = "RELEASE_CREATE", "Release added"
+        CHANNEL_CREATE = "CHANNEL_CREATE", "Update channel created"
+        CHANNEL_PROMOTE = "CHANNEL_PROMOTE", "Version promoted to a channel"
+        MANIFEST_IMPORT = "MANIFEST_IMPORT", "Downloads manifest imported"
 
     actor = models.ForeignKey(
         "auth.User",

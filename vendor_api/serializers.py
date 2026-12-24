@@ -85,6 +85,12 @@ def subscription_data(subscription, *, now=None):
         "grace_days": subscription.grace_days,
         "billing_state": billing_state,
         "days_remaining": result.days_remaining,
+        # When an unpaid till locks, when early renewal may charge, and
+        # whether the wallet already covers the next period.
+        "locks_at": iso(result.locks_at),
+        "renews_from": iso(result.renews_from),
+        "next_charge": money(result.next_charge) if result.next_charge is not None else None,
+        "covered": result.covered,
         "last_charged_at": iso(subscription.last_charged_at),
         "created_at": iso(subscription.created_at),
         "updated_at": iso(subscription.updated_at),

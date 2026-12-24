@@ -254,6 +254,55 @@ TRUST_FORWARDED_FOR = os.environ.get(
     "False",
 ).lower() in ("true", "1", "yes")
 
+# --- Control center v2 (docs/API_V2.md) ---------------------------------------
+# Early renewal: charge the next period this many days before paid_through when
+# the wallet covers it, so an outage across the renewal moment cannot lock a
+# paying restaurant (capped at half a period).
+BILLING_RENEW_AHEAD_DAYS = int(os.environ.get("BILLING_RENEW_AHEAD_DAYS", "3"))
+# Fleet board / portfolio chips.
+FLEET_QUIET_HOURS = int(os.environ.get("FLEET_QUIET_HOURS", "24"))
+FLEET_EXPIRING_DAYS = int(os.environ.get("FLEET_EXPIRING_DAYS", "7"))
+FLEET_BACKUP_MAX_AGE_HOURS = int(os.environ.get("FLEET_BACKUP_MAX_AGE_HOURS", "36"))
+FLEET_SLOW_MS = int(os.environ.get("FLEET_SLOW_MS", "1500"))
+# Install codes (public redeem endpoint).
+INSTALL_CODE_DEFAULT_HOURS = int(os.environ.get("INSTALL_CODE_DEFAULT_HOURS", "72"))
+INSTALL_REDEEM_WINDOW_SECONDS = int(
+    os.environ.get("INSTALL_REDEEM_WINDOW_SECONDS", "900")
+)
+INSTALL_REDEEM_MAX_FAILURES = int(os.environ.get("INSTALL_REDEEM_MAX_FAILURES", "10"))
+# Public origin of this service (links in install codes, agent commands,
+# update manifests). Blank = taken from the request.
+CONTROL_PUBLIC_URL = os.environ.get("CONTROL_PUBLIC_URL", "").rstrip("/")
+# AES-256-GCM key for secrets kept at rest (branch tokens, stack logins, install
+# codes): 32 bytes, urlsafe base64. Generate: python manage.py generate_secrets_key
+# Blank = derived from SECRET_KEY (works, but rotating SECRET_KEY then makes the
+# stored secrets unreadable; set a dedicated key in production). Old keys stay
+# readable when listed in CONTROL_SECRETS_OLD_KEYS (comma separated).
+CONTROL_SECRETS_KEY = os.environ.get("CONTROL_SECRETS_KEY", "")
+CONTROL_SECRETS_OLD_KEYS = [
+    key.strip()
+    for key in os.environ.get("CONTROL_SECRETS_OLD_KEYS", "").split(",")
+    if key.strip()
+]
+# Where built installers, uploaded releases and other large files live. Must be
+# a persistent volume in Docker.
+CONTROL_FILES_ROOT = Path(
+    os.environ.get("CONTROL_FILES_ROOT", str(BASE_DIR / "var"))
+)
+# A folder on this server whose files may be registered as releases without an
+# upload (scp the setup there, then "register a server file").
+RELEASES_IMPORT_DIR = os.environ.get("RELEASES_IMPORT_DIR", "")
+# The tufup update repository (desktop engine updates), read-only.
+UPDATE_REPO_DIR = os.environ.get("UPDATE_REPO_DIR", "")
+# Linux till binary able to render `--snapshot` previews of a brand pack.
+TILL_SNAPSHOT_BINARY = os.environ.get("TILL_SNAPSHOT_BINARY", "")
+# Brand packs are small (contract max 8 MiB); releases may be big.
+BRAND_PACK_MAX_BYTES = 8 * 1024 * 1024
+RELEASE_UPLOAD_MAX_BYTES = int(
+    os.environ.get("RELEASE_UPLOAD_MAX_BYTES", str(600 * 1024 * 1024))
+)
+FILE_UPLOAD_MAX_MEMORY_SIZE = 4 * 1024 * 1024
+
 if not 0 < HEARTBEAT_ONLINE_MINUTES < HEARTBEAT_DELAYED_MINUTES:
     raise ImproperlyConfigured(
         "Heartbeat thresholds must satisfy 0 < online < delayed."

@@ -351,11 +351,23 @@ def heartbeat(request):
 
     Response 200:
         { "status": "active|suspended|expired",
-          "expires_at": ISO8601 or null,
+          "expires_at": ISO8601 or null,   # when the till may lock offline
+          "paid_through": ISO8601 or null, # the real paid-through moment
+          "grace_until": ISO8601 or null,  # = expires_at
+          "renews_from": ISO8601 or null,  # early renewal starts here
+          "check_now": bool,               # vendor asked for a re-check (once)
           "server_now": ISO8601,
           "next_heartbeat_in_s": int,
           "message": str or null,
           "ack_id": uuid-string }
+
+    ``expires_at`` is the moment the server itself would stop answering ACTIVE
+    without a payment: ``paid_through + grace_days``. It used to be
+    ``paid_through``, which the till enforces offline, so a control-center
+    outage across the monthly renewal locked paying restaurants at once
+    (2026-12-15). Together with early renewal (billing.services.settle charges
+    ``BILLING_RENEW_AHEAD_DAYS`` before ``paid_through``) an outage now has to
+    outlast the renewal window plus the grace cushion to lock anybody.
 
     401 on bad / missing key. 410 on revoked.
     """
@@ -450,6 +462,22 @@ def heartbeat(request):
         if pending else None
     )
 
+    # «Check now»: delivered once per vendor request.
+    check_now = bool(
+        key_row.check_now_at
+        and (
+            key_row.check_now_delivered_at is None
+            or key_row.check_now_delivered_at < key_row.check_now_at
+        )
+    )
+    if check_now:
+        LicenseKey.objects.filter(pk=key_row.pk).update(
+            check_now_delivered_at=server_now,
+        )
+
+    def _iso(value):
+        return value.isoformat() if value else None
+
     # Echo the client's per-request nonce (sent_at) so the SIGNED response is
     # bound to THIS heartbeat. The client sends sent_at and verifies the signed
     # body carries it back, which closes the replay/clone window (a captured
@@ -460,8 +488,13 @@ def heartbeat(request):
         'success': True,
         'status': status,
         'sent_at': client_sent_at,
-        # expires_at now carries the subscription's paid-through moment.
-        'expires_at': billing.paid_through.isoformat() if billing.paid_through else None,
+        # The till enforces expires_at offline, so it is the lock moment
+        # (paid_through + grace), never the bare renewal moment.
+        'expires_at': _iso(billing.locks_at),
+        'paid_through': _iso(billing.paid_through),
+        'grace_until': _iso(billing.locks_at),
+        'renews_from': _iso(billing.renews_from),
+        'check_now': check_now,
         'server_now': server_now.isoformat(),
         'next_heartbeat_in_s': DEFAULT_NEXT_HEARTBEAT_S,
         'message': key_row.message or None,
