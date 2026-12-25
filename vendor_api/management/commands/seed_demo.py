@@ -62,11 +62,27 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS('Demo fleet ready. Vendor login: owner / '
                                              f'{options["password"]}'))
 
+    def stand_in_release(self, product, number, filename, notes, owner, kib):
+        from pathlib import Path
+
+        from brands.packer import sha256_file
+        from vendor_api.common import resolve_path
+        relative = Path('releases') / product / number / filename
+        path = resolve_path(relative)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b'MZ' + b'\0' * 62 + b'Alpha POS demo stand-in, not an installer. ' * (kib * 24))
+        return Release.objects.create(product=product, version=number, notes=notes,
+                                      source=Release.Source.UPLOAD, filename=filename,
+                                      path=str(relative), size=path.stat().st_size,
+                                      sha256=sha256_file(path), created_by=owner)
+
     def reset_sequences(self):
         """The restaurants keep their live ids (4, 5, 6, 8); on PostgreSQL that
         leaves the id sequence behind, so the next new restaurant would collide."""
         from django.core.management.color import no_style
-        statements = connection.ops.sequence_reset_sql(no_style(), [Tenant])
+        from releases.models import Download
+        statements = connection.ops.sequence_reset_sql(
+            no_style(), [Tenant, Release, Channel, Download, Server, CloudStack, AgentJob])
         with connection.cursor() as cursor:
             for sql in statements:
                 cursor.execute(sql)
@@ -238,8 +254,8 @@ class Command(BaseCommand):
         sf_brand['features']['smart_coin'] = True
         save_version(smart_pack, sf_brand, uploads={'mark.png': demo_logo('α', '#1BA36D', '#0B1A30')},
                      user=owner)
-        create_code(tenant=sultan, role='main', user=owner, plan=plans['enterprise'],
-                    cloud={'stack': stack}, brand_version=version, label='Front till')
+        main_code, _ = create_code(tenant=sultan, role='main', user=owner, plan=plans['enterprise'],
+                                   cloud={'stack': stack}, brand_version=version, label='Front till')
         create_code(tenant=sultan, role='terminal', user=owner, max_uses=3, brand_version=version,
                     label='Waiter terminals')
 
@@ -250,9 +266,25 @@ class Command(BaseCommand):
             Release.objects.create(product=product, version=number, notes=notes,
                                    source=Release.Source.MANIFEST, created_by=owner)
         Channel.objects.create(product='till', name='stable', description='Every restaurant')
-        Channel.objects.create(product='till', name='sultan', description='Sultan Tandir only')
+        sultan_channel = Channel.objects.create(product='till', name='sultan',
+                                                description='Sultan Tandir only')
         sultan.update_channel = 'sultan'
         sultan.save(update_fields=['update_channel'])
+
+        # Stand-in setup files (small fake programs, NOT real installers) so the
+        # demo can promote a channel and build a branded installer end to end.
+        till = self.stand_in_release('till', '1.0.27', 'AlphaPOS-Setup-1.0.27.exe',
+                                     'One universal till: brand packs, install codes (demo file)',
+                                     owner, 180)
+        engine = self.stand_in_release('engine', '1.0.51', 'AlphaPOS-Server-Setup.exe',
+                                       'The headless engine for the one-app till (demo file)',
+                                       owner, 90)
+        sultan_channel.release = till
+        sultan_channel.updated_by = owner
+        sultan_channel.save()
+        from releases.services import build_branded_installer
+        build_branded_installer(version, release_id=till.pk, engine_release_id=engine.pk,
+                                install_code_id=main_code.pk, role='main', user=owner)
         for action, tenant, meta in (
                 (ControlEvent.Action.INSTALL_CODE_CREATE, sultan, {'role': 'main'}),
                 (ControlEvent.Action.STACK_CREATE, sultan, {'slug': 'sultan'}),

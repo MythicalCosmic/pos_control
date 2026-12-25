@@ -24,6 +24,10 @@ def test_seeds_the_live_numbering(files_root, vendor):
     assert rows['Smart Food']['chips'] == ['OK']
     assert 'TILLS_OFFLINE' in rows['Şehir Cafe']['chips']
     assert rows['Sultan Tandir']['brand']['published_version'] == 1
+    sultan = vendor.get('/restaurants/8').json()['data']
+    assert sultan['downloads'][0]['filename'] == 'SultanTandirPOS-Setup-1.0.27-main.exe'
+    from django.test import Client
+    assert Client().get('/api/v1/updates/till/sultan/manifest.json').json()['version'] == '1.0.27'
     # A restaurant made afterwards gets a fresh id (the sequences follow the seed).
     assert Tenant.objects.create(org_name='New', email='new@alpha.local').pk > 8
     with pytest.raises(CommandError):
