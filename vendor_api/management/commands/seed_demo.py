@@ -17,7 +17,7 @@ from decimal import Decimal
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.management.base import BaseCommand, CommandError
-from django.db import transaction
+from django.db import connection, transaction
 from django.utils import timezone
 from PIL import Image, ImageDraw
 
@@ -58,13 +58,25 @@ class Command(BaseCommand):
             raise CommandError('The database already has restaurants; use an empty one.')
         with transaction.atomic():
             self.seed(options['password'])
+            self.reset_sequences()
         self.stdout.write(self.style.SUCCESS('Demo fleet ready. Vendor login: owner / '
                                              f'{options["password"]}'))
+
+    def reset_sequences(self):
+        """The restaurants keep their live ids (4, 5, 6, 8); on PostgreSQL that
+        leaves the id sequence behind, so the next new restaurant would collide."""
+        from django.core.management.color import no_style
+        statements = connection.ops.sequence_reset_sql(no_style(), [Tenant])
+        with connection.cursor() as cursor:
+            for sql in statements:
+                cursor.execute(sql)
 
     def beat(self, key, minutes, version='1.0.50', till='', orders=None, ip='84.54.76.120'):
         payload = {'client_version': version, 'branch_id': 'main', 'metrics': {}}
         if till:
             payload['till_version'] = till
+        if key.label:
+            payload['hostname'] = key.label
         if orders is not None:
             payload['metrics']['orders_24h'] = orders
         event = HeartbeatEvent.objects.create(license_key=key, client_version=version,
@@ -197,6 +209,7 @@ class Command(BaseCommand):
                                        ts=job.claimed_at + timedelta(seconds=seq * 12))
         job.log_seq = len(lines)
         job.save(update_fields=['log_seq'])
+        AgentJob.objects.filter(pk=job.pk).update(created_at=job.claimed_at - timedelta(seconds=4))
         backup = AgentJob.objects.create(server=server, stack=stack, kind=AgentJob.Kind.BACKUP_STACK,
                                          status=AgentJob.Status.SUCCEEDED, params={'slug': 'sultan'},
                                          claimed_at=now - timedelta(hours=7),
@@ -206,6 +219,7 @@ class Command(BaseCommand):
                                    ts=backup.claimed_at)
         backup.log_seq = 1
         backup.save(update_fields=['log_seq'])
+        AgentJob.objects.filter(pk=backup.pk).update(created_at=backup.claimed_at - timedelta(seconds=2))
 
         pack = BrandPack.objects.create(pack_id='sultan-tandir', name='Sultan Tandir', tenant=sultan,
                                         created_by=owner)
